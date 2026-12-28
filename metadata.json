@@ -1,0 +1,6 @@
+{
+  "name": "PlayRelease Workbench",
+  "description": "Config-as-code validation studio, diff previewer, release notes generator, rollout simulator, and issue backlog for the Play Store Release CLI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
