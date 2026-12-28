@@ -202,3 +202,58 @@ test('computeListingDiffs detects exact changes and redactSecrets scrubs tokens'
   assert.doesNotMatch(redacted, /ya29\.xyz/);
   assert.doesNotMatch(redacted, /bot@proj\.iam\.gserviceaccount\.com/);
 });
+
+test('parseImportedProject supports fastlane metadata/android, playrelease.yaml, and images', async () => {
+  const { parseImportedProject, buildGitHubPushFiles } = await import('./localFolder');
+  const parsed = parseImportedProject(
+    [
+      {
+        path: 'my-app/playrelease.yaml',
+        content: 'app:\n  package_name: com.demo.flutter\n  default_language: en-US\nrelease:\n  track: beta\n  status: inProgress\n  user_fraction: 0.2\n',
+      },
+      {
+        path: 'my-app/metadata/android/en-US/title.txt',
+        content: 'Demo App\n',
+      },
+      {
+        path: 'my-app/metadata/android/en-US/short_description.txt',
+        content: 'Short summary',
+      },
+      {
+        path: 'my-app/metadata/android/en-US/changelogs/default.txt',
+        content: '• Added offline sync',
+      },
+    ],
+    [
+      {
+        path: 'my-app/metadata/android/en-US/images/icon.png',
+        width: 512,
+        height: 512,
+        sizeKb: 120,
+      },
+    ]
+  );
+
+  assert.equal(parsed.layoutDetected, 'fastlane');
+  assert.equal(parsed.configPatch.packageName, 'com.demo.flutter');
+  assert.equal(parsed.configPatch.track, 'beta');
+  assert.equal(parsed.configPatch.userFraction, 0.2);
+  assert.equal(parsed.listings.length, 1);
+  assert.equal(parsed.listings[0].title, 'Demo App');
+  assert.equal(parsed.images.length, 1);
+  assert.equal(parsed.images[0].imageType, 'icon');
+
+  const pushFiles = buildGitHubPushFiles({
+    config: DEFAULT_CONFIG,
+    listings: parsed.listings,
+    includeConfig: true,
+    includeInternalWorkflow: true,
+    includePromoteWorkflow: true,
+    includeListings: true,
+  });
+  assert.ok(pushFiles.some((f) => f.path === 'playrelease.yaml'));
+  assert.ok(pushFiles.some((f) => f.path === '.github/workflows/play-internal.yml'));
+  assert.ok(pushFiles.some((f) => f.path === '.github/workflows/play-promote.yml'));
+  assert.ok(pushFiles.some((f) => f.path === 'store/listings/en-US/title.txt'));
+});
+

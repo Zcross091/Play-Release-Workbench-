@@ -5,6 +5,7 @@ import type { IssueStatus, TrackRelease, ValidationIssue } from '../lib/types';
 
 export type NavSection =
   | 'overview'
+  | 'import'
   | 'validate'
   | 'config'
   | 'rollouts'

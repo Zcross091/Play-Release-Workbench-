@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   FileCode2,
+  FolderGit2,
   GitBranch,
   Layers,
   LayoutDashboard,
@@ -41,10 +42,12 @@ import type {
 import { BacklogLaunchView } from './components/BacklogLaunchView';
 import { CommandRunnerView } from './components/CommandRunnerView';
 import { ConfigNotesView } from './components/ConfigNotesView';
+import { ImportGitHubView, type SavedGitHubPrefs } from './components/ImportGitHubView';
 import { OverviewView, type NavSection } from './components/OverviewView';
 import { RolloutsTracksView } from './components/RolloutsTracksView';
 import { ValidateDiffView } from './components/ValidateDiffView';
 import { WorkflowsView } from './components/WorkflowsView';
+import type { ParsedFolderResult } from './lib/localFolder';
 
 const STORAGE_KEY = 'playrelease_workbench_state_v1';
 
@@ -57,7 +60,14 @@ interface PersistedState {
   hasPreviousTag: boolean;
   backlogStatuses: Record<number, IssueStatus>;
   checkedItems: Record<string, boolean>;
+  githubPrefs: SavedGitHubPrefs;
 }
+
+const DEFAULT_GITHUB_PREFS: SavedGitHubPrefs = {
+  repoFullName: '',
+  branch: 'main',
+  lastLocalFolder: '',
+};
 
 const DEFAULT_BACKLOG_STATUSES: Record<number, IssueStatus> = {
   5: 'done',
@@ -89,6 +99,7 @@ function loadInitialState(): PersistedState {
           hasPreviousTag: parsed.hasPreviousTag ?? true,
           backlogStatuses: parsed.backlogStatuses ?? DEFAULT_BACKLOG_STATUSES,
           checkedItems: parsed.checkedItems ?? { 'sec-2': true, 'launch-2': true },
+          githubPrefs: parsed.githubPrefs ?? DEFAULT_GITHUB_PREFS,
         };
       }
     }
@@ -104,6 +115,7 @@ function loadInitialState(): PersistedState {
     hasPreviousTag: true,
     backlogStatuses: DEFAULT_BACKLOG_STATUSES,
     checkedItems: { 'sec-2': true, 'launch-2': true },
+    githubPrefs: DEFAULT_GITHUB_PREFS,
   };
 }
 
@@ -115,6 +127,7 @@ const NAV_GROUPS: Array<{
     title: 'Release',
     items: [
       { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+      { id: 'import', label: 'Folder & GitHub', icon: FolderGit2 },
       { id: 'validate', label: 'Validate & Diff', icon: ShieldCheck },
       { id: 'config', label: 'Config & Notes', icon: FileCode2 },
       { id: 'rollouts', label: 'Rollouts & Tracks', icon: Layers },
@@ -132,6 +145,7 @@ const NAV_GROUPS: Array<{
 
 const SECTION_LABELS: Record<NavSection, string> = {
   overview: 'Overview',
+  import: 'Folder & GitHub',
   validate: 'Validate & Diff',
   config: 'Config & Notes',
   rollouts: 'Rollouts & Tracks',
@@ -342,6 +356,52 @@ export default function App() {
               tracks={state.tracks}
               backlogStatuses={state.backlogStatuses}
               onNavigate={navigate}
+            />
+          )}
+
+          {activeSection === 'import' && (
+            <ImportGitHubView
+              config={state.config}
+              listings={state.listings}
+              savedPrefs={state.githubPrefs}
+              onUpdatePrefs={(patch) =>
+                setState((prev) => ({
+                  ...prev,
+                  githubPrefs: { ...prev.githubPrefs, ...patch },
+                }))
+              }
+              onApplyImportedProject={(result: ParsedFolderResult) => {
+                setState((prev) => ({
+                  ...prev,
+                  config: {
+                    ...prev.config,
+                    app: {
+                      ...prev.config.app,
+                      packageName: result.configPatch.packageName ?? prev.config.app.packageName,
+                      defaultLanguage:
+                        result.configPatch.defaultLanguage ?? prev.config.app.defaultLanguage,
+                    },
+                    release: {
+                      ...prev.config.release,
+                      track: result.configPatch.track ?? prev.config.release.track,
+                      status: result.configPatch.status ?? prev.config.release.status,
+                      userFraction:
+                        result.configPatch.userFraction !== undefined
+                          ? result.configPatch.userFraction
+                          : prev.config.release.userFraction,
+                      notes: {
+                        ...prev.config.release.notes,
+                        sinceTag:
+                          result.configPatch.sinceTag ?? prev.config.release.notes.sinceTag,
+                        maxLength:
+                          result.configPatch.maxLength ?? prev.config.release.notes.maxLength,
+                      },
+                    },
+                  },
+                  listings: result.listings.length > 0 ? result.listings : prev.listings,
+                  images: result.images.length > 0 ? result.images : prev.images,
+                }));
+              }}
             />
           )}
 
