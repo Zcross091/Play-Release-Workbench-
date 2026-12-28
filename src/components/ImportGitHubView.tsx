@@ -118,6 +118,7 @@ export function ImportGitHubView({
   const [localError, setLocalError] = useState<string | null>(null);
 
   const [authLoading, setAuthLoading] = useState(true);
+  const [backendAvailable, setBackendAvailable] = useState(true);
   const [oauthConfigured, setOauthConfigured] = useState(false);
   const [connected, setConnected] = useState(false);
   const [ghUser, setGhUser] = useState<GitHubUser | null>(null);
@@ -180,7 +181,12 @@ export function ImportGitHubView({
     setAuthLoading(true);
     try {
       const resp = await fetch('/api/auth/status', { credentials: 'include' });
-      if (!resp.ok) return;
+      const contentType = resp.headers.get('content-type') || '';
+      if (!resp.ok || !contentType.includes('application/json')) {
+        setBackendAvailable(false);
+        return;
+      }
+      setBackendAvailable(true);
       const data = (await resp.json()) as {
         configured: boolean;
         connected: boolean;
@@ -193,7 +199,7 @@ export function ImportGitHubView({
         void loadRepos();
       }
     } catch {
-      // Server may be offline in pure static preview
+      setBackendAvailable(false);
     } finally {
       setAuthLoading(false);
     }
@@ -622,7 +628,19 @@ export function ImportGitHubView({
           </p>
         )}
 
-        {!authLoading && !oauthConfigured && !connected && (
+        {!authLoading && !backendAvailable && !connected && (
+          <div className="rounded-md border border-[#E5E7EB] bg-[#F9FAFB] p-4 space-y-1 text-xs text-[#374151]">
+            <p className="font-semibold text-[#111827]">Static hosting mode (e.g. GitHub Pages)</p>
+            <p>
+              Local folder picking, validation, diffs, config generation, release notes, and
+              workflow exports all run directly in your browser. Live GitHub OAuth sign-in needs
+              the included Node/Express backend (<span className="font-mono">server.ts</span>) hosted
+              on a Node platform such as Cloud Run, Render, or Railway.
+            </p>
+          </div>
+        )}
+
+        {!authLoading && backendAvailable && !oauthConfigured && !connected && (
           <div className="rounded-md border border-[#FDE68A] bg-[#FFFBEB] p-4 space-y-2 text-xs text-[#92400E]">
             <p className="font-semibold">GitHub OAuth setup required for live sign-in</p>
             <p>
