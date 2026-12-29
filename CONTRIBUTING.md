@@ -5,7 +5,7 @@ Thank you for helping improve PlayRelease! Every pull request can be validated l
 ## Local Setup
 
 ```bash
-npm install
+npm install --legacy-peer-deps
 npm run dev
 ```
 

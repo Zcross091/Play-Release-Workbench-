@@ -88,7 +88,7 @@
 1. **Install dependencies and run locally:**
 
    ```bash
-   npm install
+   npm install --legacy-peer-deps
    npm run dev
    ```
 
