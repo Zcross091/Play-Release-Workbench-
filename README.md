@@ -2,8 +2,6 @@
   <img src="docs/assets/banner.jpg" alt="PlayRelease Workbench banner showing a config-as-code mobile release pipeline flowing into a staged rollout dial" width="100%" />
 </p>
 
-<h1 align="center">PlayRelease Workbench</h1>
-
 <p align="center">
   <strong>Config-as-code validation, pre-push diffs, local folder scanning, and GitHub Actions setup for Google Play Store releases.</strong>
 </p>
