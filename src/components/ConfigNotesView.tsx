@@ -70,8 +70,8 @@ export function ConfigNotesView({
       </div>
 
       {/* Config builder split */}
-      <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
-        <section className="flex flex-col justify-between space-y-4 rounded-lg border border-[#E5E7EB] bg-white p-5">
+      <div className="grid min-w-0 grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+        <section className="flex min-w-0 flex-col justify-between space-y-4 rounded-lg border border-[#E5E7EB] bg-white p-5">
           <div className="space-y-4">
             <h2 className="text-sm font-semibold text-[#111827]">playrelease.yaml settings</h2>
 
@@ -80,6 +80,7 @@ export function ConfigNotesView({
                 <span>app.package_name</span>
                 <input
                   type="text"
+                  placeholder="com.example.app"
                   value={config.app.packageName}
                   onChange={(e) =>
                     onUpdateConfig({
@@ -87,7 +88,7 @@ export function ConfigNotesView({
                       app: { ...config.app, packageName: e.target.value },
                     })
                   }
-                  className="w-full rounded-md border border-[#D1D5DB] px-2.5 py-1.5 font-mono text-xs text-[#111827] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
+                  className="w-full rounded-md border border-[#D1D5DB] px-2.5 py-1.5 font-mono text-xs text-[#111827] placeholder:text-[#9CA3AF] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
                 />
               </label>
 
@@ -190,6 +191,7 @@ export function ConfigNotesView({
                 <span>notes.since_tag</span>
                 <input
                   type="text"
+                  placeholder="e.g. v1.0.0"
                   value={config.release.notes.sinceTag}
                   onChange={(e) =>
                     onUpdateConfig({
@@ -200,7 +202,7 @@ export function ConfigNotesView({
                       },
                     })
                   }
-                  className="w-full rounded-md border border-[#D1D5DB] px-2.5 py-1.5 font-mono text-xs text-[#111827]"
+                  className="w-full rounded-md border border-[#D1D5DB] px-2.5 py-1.5 font-mono text-xs text-[#111827] placeholder:text-[#9CA3AF]"
                 />
               </label>
 
@@ -248,7 +250,7 @@ export function ConfigNotesView({
           )}
         </section>
 
-        <section className="flex flex-col rounded-lg border border-[#E5E7EB] bg-[#111827]">
+        <section className="flex min-w-0 flex-col rounded-lg border border-[#E5E7EB] bg-[#111827]">
           <div className="flex items-center justify-between border-b border-[#1F2937] px-4 py-2.5">
             <span className="font-mono text-xs text-[#D1D5DB]">playrelease.yaml</span>
             <div className="flex items-center gap-2">
@@ -293,7 +295,10 @@ export function ConfigNotesView({
               onChange={(e) => onTogglePreviousTag(e.target.checked)}
               className="h-4 w-4 rounded border-[#D1D5DB] accent-[#0F766E]"
             />
-            <span>Previous tag exists ({config.release.notes.sinceTag})</span>
+            <span>
+              Previous tag exists
+              {config.release.notes.sinceTag ? ` (${config.release.notes.sinceTag})` : ''}
+            </span>
           </label>
         </div>
 
@@ -318,21 +323,22 @@ export function ConfigNotesView({
           })}
         </div>
 
-        <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
-          <div className="space-y-1.5">
+        <div className="grid min-w-0 grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+          <div className="min-w-0 space-y-1.5">
             <label htmlFor="raw-git-log" className="text-xs font-medium text-[#374151]">
-              Simulated git log (oneline format)
+              Git log (oneline format)
             </label>
             <textarea
               id="raw-git-log"
               rows={9}
+              placeholder={'Paste output from: git log --oneline\ne.g. 8f3a1c2 feat(sync): add offline mode'}
               value={gitLog}
               onChange={(e) => onUpdateGitLog(e.target.value)}
-              className="w-full rounded-lg border border-[#D1D5DB] bg-white p-3 font-mono text-xs leading-relaxed text-[#111827] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
+              className="w-full rounded-lg border border-[#D1D5DB] bg-white p-3 font-mono text-xs leading-relaxed text-[#111827] placeholder:text-[#9CA3AF] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
             />
           </div>
 
-          <div className="flex flex-col justify-between space-y-3 rounded-lg border border-[#E5E7EB] bg-white p-4">
+          <div className="flex min-w-0 flex-col justify-between space-y-3 rounded-lg border border-[#E5E7EB] bg-white p-4">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-[#111827]">
@@ -347,7 +353,9 @@ export function ConfigNotesView({
                 </span>
               </div>
               <pre className="min-h-[140px] whitespace-pre-wrap rounded-md border border-[#E5E7EB] bg-[#F9FAFB] p-3 font-mono text-xs leading-relaxed text-[#111827]">
-                {notesResult.text}
+                {gitLog.trim() || !hasPreviousTag
+                  ? notesResult.text
+                  : 'Paste git log lines on the left to generate release notes.'}
               </pre>
               {notesResult.error && (
                 <p className="text-xs font-medium text-[#DC2626]">{notesResult.error}</p>

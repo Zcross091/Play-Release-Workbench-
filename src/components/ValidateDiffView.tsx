@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Plus, RotateCcw, Trash2, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, Plus, Trash2, XCircle } from 'lucide-react';
 import { computeImageReplacePlan, computeListingDiffs } from '../lib/diff';
 import { IMAGE_SPECS, TEXT_LIMITS, type ImageType } from '../lib/limits';
 import { resolveLocale, validateImageAsset } from '../lib/validators';
@@ -9,6 +9,7 @@ import { CopyButton } from './CopyButton';
 interface ValidateDiffViewProps {
   defaultLanguage: string;
   maxNotesLength: number;
+  hasUserData: boolean;
   listings: ListingContent[];
   remoteListings: Record<string, ListingContent>;
   images: ImageAsset[];
@@ -19,7 +20,7 @@ interface ValidateDiffViewProps {
   onUpdateImage: (id: string, patch: Partial<ImageAsset>) => void;
   onAddImage: (asset: Omit<ImageAsset, 'id'>) => void;
   onRemoveImage: (id: string) => void;
-  onResetSample: () => void;
+  onClearAll: () => void;
 }
 
 type SubTab = 'listings' | 'images' | 'diff';
@@ -27,6 +28,7 @@ type SubTab = 'listings' | 'images' | 'diff';
 export function ValidateDiffView({
   defaultLanguage,
   maxNotesLength,
+  hasUserData,
   listings,
   remoteListings,
   images,
@@ -37,7 +39,7 @@ export function ValidateDiffView({
   onUpdateImage,
   onAddImage,
   onRemoveImage,
-  onResetSample,
+  onClearAll,
 }: ValidateDiffViewProps) {
   const [subTab, setSubTab] = useState<SubTab>('listings');
   const [activeLocale, setActiveLocale] = useState<string>(listings[0]?.locale ?? defaultLanguage);
@@ -46,7 +48,7 @@ export function ValidateDiffView({
   const [jsonDiff, setJsonDiff] = useState(false);
 
   const [newImgType, setNewImgType] = useState<ImageType>('phoneScreenshots');
-  const [newImgFile, setNewImgFile] = useState('03_settings.png');
+  const [newImgFile, setNewImgFile] = useState('');
   const [newImgWidth, setNewImgWidth] = useState('1080');
   const [newImgHeight, setNewImgHeight] = useState('1920');
 
@@ -104,17 +106,6 @@ export function ValidateDiffView({
     setNewImgFile('');
   };
 
-  const testOverLimitNotes = () => {
-    if (!selectedListing) return;
-    const repeated =
-      'Added offline sync, improved startup speed, fixed widget refresh issues, updated charts, refined dark theme contrast, and resolved notification timezone bugs. '.repeat(
-        4
-      );
-    onUpdateListing(selectedListing.locale, {
-      releaseNotes: repeated.slice(0, maxNotesLength + 1),
-    });
-  };
-
   const renderCharCounter = (actual: number, limit: number) => {
     const over = actual > limit;
     const near = !over && actual / limit >= 0.85;
@@ -154,7 +145,7 @@ export function ValidateDiffView({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div
             role="tablist"
             aria-label="Validation sections"
@@ -164,7 +155,10 @@ export function ValidateDiffView({
               [
                 {
                   id: 'listings',
-                  label: listingErrors.length > 0 ? `Listings · ${listingErrors.length} err` : 'Listings',
+                  label:
+                    hasUserData && listingErrors.length > 0
+                      ? `Listings · ${listingErrors.length} err`
+                      : `Listings (${listings.length})`,
                 },
                 {
                   id: 'images',
@@ -192,43 +186,51 @@ export function ValidateDiffView({
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={onResetSample}
-            aria-label="Reset sample metadata"
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-xs font-medium text-[#374151] hover:bg-[#F9FAFB] whitespace-nowrap shrink-0"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset</span>
-          </button>
+          {(listings.length > 0 || images.length > 0) && (
+            <button
+              type="button"
+              onClick={onClearAll}
+              aria-label="Clear listings and images"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-xs font-medium text-[#374151] hover:bg-[#F9FAFB] whitespace-nowrap shrink-0"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Clear</span>
+            </button>
+          )}
         </div>
       </div>
 
       {/* Live validation summary strip */}
       <div
         className={`rounded-lg border px-4 py-3 text-sm ${
-          allErrors.length > 0
-            ? 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
-            : 'border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]'
+          !hasUserData
+            ? 'border-[#E5E7EB] bg-white text-[#374151]'
+            : allErrors.length > 0
+              ? 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
+              : 'border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]'
         }`}
       >
         <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
           <div className="flex items-start gap-2.5 sm:items-center">
-            {allErrors.length > 0 ? (
+            {!hasUserData ? (
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#6B7280] sm:mt-0" />
+            ) : allErrors.length > 0 ? (
               <XCircle className="mt-0.5 h-4 w-4 shrink-0 sm:mt-0" />
             ) : (
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 sm:mt-0" />
             )}
             <span className="font-medium">
-              {allErrors.length > 0
-                ? `Blocked · ${allErrors.length} error(s) must be fixed before upload or push`
-                : `Passed · ${issues.length === 0 ? '0 errors, 0 warnings' : `${issues.length} warning(s)`} across local metadata`}
+              {!hasUserData
+                ? 'No metadata loaded yet · Add a locale below or pick a local folder to validate'
+                : allErrors.length > 0
+                  ? `Blocked · ${allErrors.length} error(s) must be fixed before upload or push`
+                  : `Passed · ${issues.length === 0 ? '0 errors, 0 warnings' : `${issues.length} warning(s)`} across local metadata`}
             </span>
           </div>
           <span className="font-mono text-xs tabular-nums">Network calls: 0</span>
         </div>
 
-        {allErrors.length > 0 && (
+        {hasUserData && allErrors.length > 0 && (
           <ul className="mt-2.5 space-y-1 border-t border-[#FECACA] pt-2 text-xs">
             {allErrors.slice(0, 4).map((err) => {
               const targetTab: SubTab | null =
@@ -265,15 +267,18 @@ export function ValidateDiffView({
 
       {/* SUB-TAB: LISTINGS */}
       {subTab === 'listings' && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Locale sidebar list */}
-          <div className="space-y-3 lg:col-span-3">
+          <div className="min-w-0 space-y-3 lg:col-span-3">
             <div className="rounded-lg border border-[#E5E7EB] bg-white">
               <div className="border-b border-[#E5E7EB] px-3.5 py-2.5 text-xs font-semibold text-[#111827]">
                 Store locales
               </div>
               <div className="divide-y divide-[#E5E7EB]">
-                {listings.map((item) => {
+                {listings.length === 0 ? (
+                  <p className="px-3.5 py-4 text-xs text-[#6B7280]">No locales added yet.</p>
+                ) : (
+                  listings.map((item) => {
                   const res = resolveLocale(item.locale);
                   const localeErrors = issues.filter(
                     (i) => i.target === item.locale && i.severity === 'error'
@@ -327,7 +332,8 @@ export function ValidateDiffView({
                       )}
                     </div>
                   );
-                })}
+                })
+                )}
               </div>
               <form onSubmit={handleAddLocaleSubmit} className="border-t border-[#E5E7EB] p-3">
                 <label htmlFor="add-locale-input" className="sr-only">
@@ -353,7 +359,7 @@ export function ValidateDiffView({
               </form>
             </div>
 
-            {issues.some((i) => i.scope === 'locale') && (
+            {hasUserData && issues.some((i) => i.scope === 'locale') && (
               <div className="space-y-1.5 rounded-lg border border-[#E5E7EB] bg-white p-3.5">
                 <p className="text-xs font-semibold text-[#111827]">Locale checks</p>
                 {issues
@@ -374,8 +380,8 @@ export function ValidateDiffView({
           </div>
 
           {/* Active locale editor */}
-          {selectedListing && (
-            <div className="space-y-5 rounded-lg border border-[#E5E7EB] bg-white p-5 lg:col-span-9">
+          {selectedListing ? (
+            <div className="min-w-0 space-y-5 rounded-lg border border-[#E5E7EB] bg-white p-5 lg:col-span-9">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] pb-3">
                 <div>
                   <h2 className="font-mono text-sm font-semibold text-[#111827]">
@@ -385,13 +391,6 @@ export function ValidateDiffView({
                     Fastlane-compatible text files · Silent truncation disabled
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={testOverLimitNotes}
-                  className="rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3 py-1.5 text-xs font-medium text-[#B91C1C] transition-colors hover:bg-[#FEE2E2] whitespace-nowrap shrink-0"
-                >
-                  Test {maxNotesLength + 1}-char note failure
-                </button>
               </div>
 
               {/* Title */}
@@ -405,11 +404,12 @@ export function ValidateDiffView({
                 <input
                   id="listing-title"
                   type="text"
+                  placeholder="App name on Google Play"
                   value={selectedListing.title}
                   onChange={(e) =>
                     onUpdateListing(selectedListing.locale, { title: e.target.value })
                   }
-                  className={`w-full rounded-md border px-3 py-2 text-sm text-[#111827] focus:outline-none focus:ring-2 ${
+                  className={`w-full rounded-md border px-3 py-2 text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:ring-2 ${
                     selectedListing.title.length > TEXT_LIMITS.title ||
                     !selectedListing.title.trim()
                       ? 'border-[#DC2626] focus:border-[#DC2626] focus:ring-[#DC2626]/20'
@@ -502,6 +502,25 @@ export function ValidateDiffView({
                 )}
               </div>
             </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center space-y-3 rounded-lg border border-dashed border-[#D1D5DB] bg-white p-10 text-center lg:col-span-9">
+              <p className="text-sm font-semibold text-[#111827]">No store listings yet</p>
+              <p className="max-w-md text-xs text-[#4B5563]">
+                Pick a local project folder from Folder &amp; GitHub to load existing metadata, or
+                add your default locale to start validating text lengths right here.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  onAddLocale(defaultLanguage);
+                  setActiveLocale(defaultLanguage);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#0F766E] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#0D625C]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add {defaultLanguage}</span>
+              </button>
+            </div>
           )}
         </div>
       )}
@@ -528,8 +547,8 @@ export function ValidateDiffView({
             </label>
           </div>
 
-          <div className="overflow-x-auto rounded-lg border border-[#E5E7EB] bg-white">
-            <table className="w-full border-collapse text-left text-sm">
+          <div className="w-full overflow-x-auto rounded-lg border border-[#E5E7EB] bg-white">
+            <table className="w-full min-w-[640px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-xs font-medium text-[#6B7280]">
                   <th className="px-4 py-2.5">imageType</th>
@@ -541,7 +560,15 @@ export function ValidateDiffView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5E7EB]">
-                {images.map((asset) => {
+                {images.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-8 text-center text-xs text-[#6B7280]">
+                      No image assets added yet. Pick a local folder to measure real files or add an
+                      asset below.
+                    </td>
+                  </tr>
+                ) : (
+                  images.map((asset) => {
                   const assetIssues = validateImageAsset(asset);
                   const entry = replacePlan.entries.find((e) => e.filename === asset.filename);
                   return (
@@ -607,17 +634,18 @@ export function ValidateDiffView({
                       </td>
                     </tr>
                   );
-                })}
+                })
+                )}
               </tbody>
             </table>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-2">
             <form
               onSubmit={handleAddImageSubmit}
-              className="space-y-3 rounded-lg border border-[#E5E7EB] bg-white p-4"
+              className="min-w-0 space-y-3 rounded-lg border border-[#E5E7EB] bg-white p-4"
             >
-              <h3 className="text-sm font-semibold text-[#111827]">Test another image asset</h3>
+              <h3 className="text-sm font-semibold text-[#111827]">Validate an image asset</h3>
               <div className="grid grid-cols-2 gap-3">
                 <label className="space-y-1 text-xs text-[#374151]">
                   <span>Play imageType</span>
@@ -740,8 +768,8 @@ export function ValidateDiffView({
             </pre>
           ) : changedDiffs.length === 0 ? (
             <div className="rounded-lg border border-[#E5E7EB] bg-white p-8 text-center text-sm text-[#6B7280]">
-              Local listings match the remote Play Console state. Edit a field in Listings to see a
-              live pre-push diff.
+              No pending listing diffs. Add or import store metadata in Listings or Folder &amp;
+              GitHub to review changes before pushing.
             </div>
           ) : (
             <div className="divide-y divide-[#E5E7EB] rounded-lg border border-[#E5E7EB] bg-white">

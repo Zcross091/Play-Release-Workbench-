@@ -108,8 +108,8 @@ export function BacklogLaunchView({
           ))}
         </div>
 
-        <div className="overflow-x-auto rounded-lg border border-[#E5E7EB] bg-white">
-          <table className="w-full border-collapse text-left text-sm">
+        <div className="w-full overflow-x-auto rounded-lg border border-[#E5E7EB] bg-white">
+          <table className="w-full min-w-[600px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-xs font-medium text-[#6B7280]">
                 <th className="px-4 py-2.5 w-12">#</th>
@@ -202,8 +202,8 @@ export function BacklogLaunchView({
           </a>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="overflow-x-auto rounded-lg border border-[#E5E7EB] bg-white">
+        <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="min-w-0 overflow-x-auto rounded-lg border border-[#E5E7EB] bg-white">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB] font-medium text-[#6B7280]">
@@ -224,8 +224,8 @@ export function BacklogLaunchView({
             </table>
           </div>
 
-          <div className="overflow-x-auto rounded-lg border border-[#E5E7EB] bg-white">
-            <table className="w-full border-collapse text-left text-xs">
+          <div className="min-w-0 overflow-x-auto rounded-lg border border-[#E5E7EB] bg-white">
+            <table className="w-full min-w-[340px] border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB] font-medium text-[#6B7280]">
                   <th className="px-4 py-2">imageType</th>

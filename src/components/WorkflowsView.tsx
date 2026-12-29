@@ -130,8 +130,8 @@ export function WorkflowsView({ config }: WorkflowsViewProps) {
       </section>
 
       {/* Repository & Store layouts */}
-      <div className="grid grid-cols-1 gap-6 border-t border-[#E5E7EB] pt-6 lg:grid-cols-2">
-        <section className="space-y-2">
+      <div className="grid min-w-0 grid-cols-1 gap-6 border-t border-[#E5E7EB] pt-6 lg:grid-cols-2">
+        <section className="min-w-0 space-y-2">
           <h2 className="text-sm font-semibold text-[#111827]">
             Recommended CLI repository layout
           </h2>
@@ -143,7 +143,7 @@ export function WorkflowsView({ config }: WorkflowsViewProps) {
           </pre>
         </section>
 
-        <section className="space-y-2">
+        <section className="min-w-0 space-y-2">
           <h2 className="text-sm font-semibold text-[#111827]">
             Fastlane-compatible store folder layout
           </h2>

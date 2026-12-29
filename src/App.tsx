@@ -16,14 +16,7 @@ import {
   Terminal,
   X,
 } from 'lucide-react';
-import {
-  DEFAULT_CONFIG,
-  INITIAL_IMAGES,
-  INITIAL_LOCAL_LISTINGS,
-  INITIAL_REMOTE_LISTINGS,
-  INITIAL_TRACKS,
-  SAMPLE_GIT_LOG,
-} from './lib/data';
+import { EMPTY_CONFIG } from './lib/data';
 import { computeListingDiffs } from './lib/diff';
 import { generateYamlConfig } from './lib/generators';
 import { generateReleaseNotes } from './lib/notes';
@@ -49,7 +42,7 @@ import { ValidateDiffView } from './components/ValidateDiffView';
 import { WorkflowsView } from './components/WorkflowsView';
 import type { ParsedFolderResult } from './lib/localFolder';
 
-const STORAGE_KEY = 'playrelease_workbench_state_v1';
+const STORAGE_KEY = 'playrelease_workbench_state_v2';
 
 interface PersistedState {
   config: PlayReleaseConfig;
@@ -69,19 +62,16 @@ const DEFAULT_GITHUB_PREFS: SavedGitHubPrefs = {
   lastLocalFolder: '',
 };
 
-const DEFAULT_BACKLOG_STATUSES: Record<number, IssueStatus> = {
-  5: 'done',
-  6: 'done',
-  7: 'done',
-  8: 'done',
-  12: 'done',
-  14: 'done',
-  19: 'done',
-  20: 'done',
-  2: 'planned',
-  9: 'planned',
-  11: 'planned',
-  16: 'planned',
+const EMPTY_STATE: PersistedState = {
+  config: EMPTY_CONFIG,
+  listings: [],
+  images: [],
+  tracks: [],
+  gitLog: '',
+  hasPreviousTag: false,
+  backlogStatuses: {},
+  checkedItems: {},
+  githubPrefs: DEFAULT_GITHUB_PREFS,
 };
 
 function loadInitialState(): PersistedState {
@@ -93,30 +83,20 @@ function loadInitialState(): PersistedState {
         return {
           config: parsed.config,
           listings: parsed.listings,
-          images: Array.isArray(parsed.images) ? parsed.images : INITIAL_IMAGES,
+          images: Array.isArray(parsed.images) ? parsed.images : [],
           tracks: parsed.tracks,
-          gitLog: typeof parsed.gitLog === 'string' ? parsed.gitLog : SAMPLE_GIT_LOG,
-          hasPreviousTag: parsed.hasPreviousTag ?? true,
-          backlogStatuses: parsed.backlogStatuses ?? DEFAULT_BACKLOG_STATUSES,
-          checkedItems: parsed.checkedItems ?? { 'sec-2': true, 'launch-2': true },
+          gitLog: typeof parsed.gitLog === 'string' ? parsed.gitLog : '',
+          hasPreviousTag: parsed.hasPreviousTag ?? false,
+          backlogStatuses: parsed.backlogStatuses ?? {},
+          checkedItems: parsed.checkedItems ?? {},
           githubPrefs: parsed.githubPrefs ?? DEFAULT_GITHUB_PREFS,
         };
       }
     }
   } catch {
-    // Ignore storage read errors and fall back to seed data
+    // Ignore storage read errors and start with a clean empty workspace
   }
-  return {
-    config: DEFAULT_CONFIG,
-    listings: INITIAL_LOCAL_LISTINGS,
-    images: INITIAL_IMAGES,
-    tracks: INITIAL_TRACKS,
-    gitLog: SAMPLE_GIT_LOG,
-    hasPreviousTag: true,
-    backlogStatuses: DEFAULT_BACKLOG_STATUSES,
-    checkedItems: { 'sec-2': true, 'launch-2': true },
-    githubPrefs: DEFAULT_GITHUB_PREFS,
-  };
+  return EMPTY_STATE;
 }
 
 const NAV_GROUPS: Array<{
@@ -187,10 +167,11 @@ export default function App() {
     [configIssues, listingIssues, imageIssues]
   );
 
+  const emptyRemoteListings = useMemo<Record<string, ListingContent>>(() => ({}), []);
+
   const changedFieldCount = useMemo(
-    () =>
-      computeListingDiffs(state.listings, INITIAL_REMOTE_LISTINGS).filter((d) => d.changed).length,
-    [state.listings]
+    () => computeListingDiffs(state.listings, emptyRemoteListings).filter((d) => d.changed).length,
+    [state.listings, emptyRemoteListings]
   );
 
   const generatedNotesResult = useMemo(
@@ -203,7 +184,13 @@ export default function App() {
     [state.gitLog, state.config.release.notes.allowedTypes, state.config.release.notes.maxLength, state.hasPreviousTag]
   );
 
-  const errorCount = allIssues.filter((i) => i.severity === 'error').length;
+  const hasUserData = Boolean(
+    state.config.app.packageName.trim() ||
+      state.listings.length > 0 ||
+      state.images.length > 0 ||
+      state.tracks.length > 0
+  );
+  const errorCount = hasUserData ? allIssues.filter((i) => i.severity === 'error').length : 0;
 
   const handleDownloadYaml = () => {
     const yaml = generateYamlConfig(state.config);
@@ -272,16 +259,22 @@ export default function App() {
       </nav>
 
       <div className="border-t border-[#E5E7EB] px-5 py-3.5 text-xs text-[#6B7280]">
-        <p className="font-mono text-[#111827] truncate">{state.config.app.packageName}</p>
+        <p className="font-mono text-[#111827] truncate">
+          {state.config.app.packageName.trim() || 'No app configured'}
+        </p>
         <p className="mt-0.5 tabular-nums">
-          {errorCount > 0 ? `${errorCount} validation error(s)` : 'Local checks passing'}
+          {!hasUserData
+            ? 'Import folder or add data'
+            : errorCount > 0
+              ? `${errorCount} validation error(s)`
+              : 'Local checks passing'}
         </p>
       </div>
     </div>
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F6F7F9] text-[#111827]">
+    <div className="flex min-h-screen w-full overflow-x-hidden bg-[#F6F7F9] text-[#111827]">
       {/* Desktop sidebar */}
       <aside className="hidden w-60 shrink-0 border-r border-[#E5E7EB] bg-white lg:fixed lg:inset-y-0 lg:flex lg:flex-col">
         {renderSidebarContent()}
@@ -346,10 +339,11 @@ export default function App() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className="mx-auto w-full min-w-0 max-w-[1200px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {activeSection === 'overview' && (
             <OverviewView
               packageName={state.config.app.packageName}
+              hasUserData={hasUserData}
               localeCount={state.listings.length}
               changedFieldCount={changedFieldCount}
               issues={allIssues}
@@ -409,8 +403,9 @@ export default function App() {
             <ValidateDiffView
               defaultLanguage={state.config.app.defaultLanguage}
               maxNotesLength={state.config.release.notes.maxLength}
+              hasUserData={hasUserData}
               listings={state.listings}
-              remoteListings={INITIAL_REMOTE_LISTINGS}
+              remoteListings={emptyRemoteListings}
               images={state.images}
               issues={allIssues}
               onUpdateListing={(locale, patch) =>
@@ -428,10 +423,10 @@ export default function App() {
                     ...prev.listings,
                     {
                       locale,
-                      title: 'HabitFlow',
-                      shortDescription: 'Calm daily habit tracking.',
-                      fullDescription: 'Offline-first habit tracking built with Flutter.',
-                      releaseNotes: '• Initial listing',
+                      title: '',
+                      shortDescription: '',
+                      fullDescription: '',
+                      releaseNotes: '',
                     },
                   ],
                 }))
@@ -462,11 +457,11 @@ export default function App() {
                   images: prev.images.filter((img) => img.id !== id),
                 }))
               }
-              onResetSample={() =>
+              onClearAll={() =>
                 setState((prev) => ({
                   ...prev,
-                  listings: INITIAL_LOCAL_LISTINGS,
-                  images: INITIAL_IMAGES,
+                  listings: [],
+                  images: [],
                 }))
               }
             />
@@ -484,14 +479,25 @@ export default function App() {
                 setState((prev) => ({ ...prev, hasPreviousTag }))
               }
               onApplyNotesToDefaultLocale={(text) => {
-                setState((prev) => ({
-                  ...prev,
-                  listings: prev.listings.map((l) =>
-                    l.locale === prev.config.app.defaultLanguage
-                      ? { ...l, releaseNotes: text }
-                      : l
-                  ),
-                }));
+                setState((prev) => {
+                  const defaultLang = prev.config.app.defaultLanguage;
+                  const exists = prev.listings.some((l) => l.locale === defaultLang);
+                  const nextListings = exists
+                    ? prev.listings.map((l) =>
+                        l.locale === defaultLang ? { ...l, releaseNotes: text } : l
+                      )
+                    : [
+                        ...prev.listings,
+                        {
+                          locale: defaultLang,
+                          title: '',
+                          shortDescription: '',
+                          fullDescription: '',
+                          releaseNotes: text,
+                        },
+                      ];
+                  return { ...prev, listings: nextListings };
+                });
                 setActiveSection('validate');
               }}
               onDownloadYaml={handleDownloadYaml}
@@ -501,6 +507,18 @@ export default function App() {
           {activeSection === 'rollouts' && (
             <RolloutsTracksView
               tracks={state.tracks}
+              onAddTrack={(track) =>
+                setState((prev) => ({
+                  ...prev,
+                  tracks: [...prev.tracks, track],
+                }))
+              }
+              onRemoveTrack={(trackName) =>
+                setState((prev) => ({
+                  ...prev,
+                  tracks: prev.tracks.filter((t) => t.track !== trackName),
+                }))
+              }
               onUpdateTrack={(trackName, patch) =>
                 setState((prev) => ({
                   ...prev,
@@ -516,7 +534,7 @@ export default function App() {
             <CommandRunnerView
               config={state.config}
               listings={state.listings}
-              remoteListings={INITIAL_REMOTE_LISTINGS}
+              remoteListings={emptyRemoteListings}
               images={state.images}
               issues={allIssues}
               tracks={state.tracks}

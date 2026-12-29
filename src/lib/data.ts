@@ -33,6 +33,31 @@ export const DEFAULT_CONFIG: PlayReleaseConfig = {
   },
 };
 
+export const EMPTY_CONFIG: PlayReleaseConfig = {
+  app: {
+    packageName: '',
+    defaultLanguage: 'en-US',
+  },
+  auth: {
+    serviceAccountEnv: 'PLAY_SERVICE_ACCOUNT_JSON',
+  },
+  release: {
+    track: 'internal',
+    status: 'completed',
+    userFraction: null,
+    notes: {
+      source: 'git',
+      sinceTag: '',
+      maxLength: 500,
+      allowedTypes: ['feat', 'fix', 'perf'],
+    },
+  },
+  store: {
+    listingsDir: 'store/listings',
+    imagesDir: 'store/images',
+  },
+};
+
 export const INITIAL_LOCAL_LISTINGS: ListingContent[] = [
   {
     locale: 'en-US',
